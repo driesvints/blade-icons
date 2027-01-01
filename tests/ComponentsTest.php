@@ -6,6 +6,7 @@ namespace Tests;
 
 use BladeUI\Icons\Components\Svg;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 
 class ComponentsTest extends TestCase
@@ -312,5 +313,25 @@ class ComponentsTest extends TestCase
         $this->expectExceptionMessage('Unable to locate a class or view for component [icon-invalid-extension].');
 
         $this->blade('<x-icon-invalid-extension/>');
+    }
+
+    /** @test */
+    public function it_does_not_create_inline_component_views()
+    {
+        $this->prepareSets();
+
+        $inlineViews = [];
+
+        Event::listen('composing:*', function (string $event, array $params) use (&$inlineViews) {
+            $name = $params[0]->name();
+
+            if (str_starts_with($name, '__components::')) {
+                $inlineViews[] = $name;
+            }
+        });
+
+        $this->blade('<x-icon-camera/>');
+
+        $this->assertEmpty($inlineViews);
     }
 }
